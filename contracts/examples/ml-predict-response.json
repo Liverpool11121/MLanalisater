@@ -1,0 +1,35 @@
+{
+  "valuation_method": "comparables_engine_v1",
+  "model_name": "comparables_commercial_v1",
+  "model_version": "2026-03-27",
+  "feature_schema_version": "v1",
+  "p10": 12520000,
+  "p50": 13180000,
+  "p90": 13860000,
+  "confidence_score": 0.74,
+  "factors": [
+    {
+      "name": "commercial_subtype",
+      "direction": "positive",
+      "strength": 0.1,
+      "description": "Подтип коммерческого помещения учитывается при выборе аналогов."
+    }
+  ],
+  "summary": "Оценка рассчитана по 3 сопоставимым объявлениям из локальной рыночной базы.",
+  "comparables": [
+    {
+      "listing_id": "seed_com_1",
+      "source_name": "avito",
+      "source_url": "https://www.avito.ru/spb/retail_1",
+      "district": "Central",
+      "area_total": 63.0,
+      "floor": 1,
+      "condition": "shell_and_core",
+      "listing_price": 12800000,
+      "adjusted_price": 13206349,
+      "similarity_score": 0.95,
+      "match_reason": "тот же район, совпадает подтип"
+    }
+  ],
+  "data_source_summary": "Локальная база аналогов, использованные источники: avito: 2, cian: 1"
+}

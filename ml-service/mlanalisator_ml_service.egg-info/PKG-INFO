@@ -1,0 +1,8 @@
+Metadata-Version: 2.4
+Name: mlanalisator-ml-service
+Version: 0.1.0
+Summary: ML inference service scaffold for real estate valuation
+Requires-Python: >=3.12
+Requires-Dist: fastapi<1.0.0,>=0.115.0
+Requires-Dist: pydantic<3.0.0,>=1.10.0
+Requires-Dist: uvicorn<1.0.0,>=0.31.0

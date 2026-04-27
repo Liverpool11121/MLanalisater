@@ -1,0 +1,14 @@
+{
+  "valuation_type": "residential",
+  "property": {
+    "property_type": "apartment",
+    "district": "Primorsky",
+    "area_total": 42.5,
+    "rooms": 2,
+    "floor": 7,
+    "floors_total": 16,
+    "condition": "renovated",
+    "listing_price": 8450000
+  }
+}
+

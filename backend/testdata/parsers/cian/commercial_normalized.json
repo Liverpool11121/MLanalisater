@@ -1,0 +1,12 @@
+{
+  "source_name": "cian",
+  "valuation_type": "commercial",
+  "property_type": "commercial_unit",
+  "commercial_subtype": "office",
+  "district": "Petrogradsky",
+  "area_total": 87,
+  "floor": 2,
+  "floors_total": 7,
+  "condition": "fitted_out",
+  "listing_price": 16500000
+}

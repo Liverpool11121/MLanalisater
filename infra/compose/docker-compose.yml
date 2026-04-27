@@ -1,0 +1,112 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: mlanalisator
+      POSTGRES_USER: mlanalisator
+      POSTGRES_PASSWORD: mlanalisator
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlanalisator -d mlanalisator"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ml-service:
+    build:
+      context: ../../ml-service
+      dockerfile: ../infra/docker/ml-service.Dockerfile
+    environment:
+      ML_HTTP_ADDR: 0.0.0.0:8090
+      ML_MODEL_VERSION: "2026-03-27"
+      ML_FEATURE_SCHEMA_VERSION: v1
+      ML_INTERNAL_API_KEY: ml-internal-dev-key
+    ports:
+      - "8090:8090"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/healthz')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: ../infra/docker/backend.Dockerfile
+    environment:
+      APP_ENV: docker
+      HTTP_ADDR: 0.0.0.0:8080
+      ML_SERVICE_BASE_URL: http://ml-service:8090
+      ML_SERVICE_API_KEY: ml-internal-dev-key
+      POSTGRES_DSN: postgres://mlanalisator:mlanalisator@postgres:5432/mlanalisator?sslmode=disable
+      API_KEY: dev-api-key
+      PUBLIC_AUTH_ENABLED: "false"
+      SEED_DATASET_PATH: /seed/market_listings.csv
+      SEED_IMPORT_ENABLED: "true"
+      ASYNC_IN_PROCESS: "false"
+    ports:
+      - "8081:8080"
+    volumes:
+      - ../../seed:/seed:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    build:
+      context: ../../backend
+      dockerfile: ../infra/docker/backend.Dockerfile
+    command: ["./worker"]
+    environment:
+      APP_ENV: docker
+      ML_SERVICE_BASE_URL: http://ml-service:8090
+      ML_SERVICE_API_KEY: ml-internal-dev-key
+      POSTGRES_DSN: postgres://mlanalisator:mlanalisator@postgres:5432/mlanalisator?sslmode=disable
+      API_KEY: dev-api-key
+      PUBLIC_AUTH_ENABLED: "false"
+      SEED_DATASET_PATH: /seed/market_listings.csv
+      SEED_IMPORT_ENABLED: "true"
+      WORKER_POLL_INTERVAL: 2s
+    volumes:
+      - ../../seed:/seed:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+      backend:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../../frontend
+      dockerfile: ../infra/docker/frontend.Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8081
+        NEXT_PUBLIC_API_KEY: dev-api-key
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8081
+      NEXT_PUBLIC_API_KEY: dev-api-key
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:

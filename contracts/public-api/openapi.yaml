@@ -1,0 +1,423 @@
+openapi: 3.1.0
+info:
+  title: MLanalisator Public API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /healthz:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      responses:
+        "200":
+          description: Metrics payload
+  /api/v1/valuation/by-payload:
+    post:
+      summary: Evaluate a property from a normalized payload
+      operationId: evaluateByPayload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValuationByPayloadRequest"
+      responses:
+        "200":
+          description: Valuation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValuationResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/valuation/by-url:
+    post:
+      summary: Enqueue URL processing
+      operationId: evaluateByURL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ValuationByURLRequest"
+      responses:
+        "202":
+          description: Job accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobAcceptedResponse"
+        "400":
+          description: Unsupported URL or bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/jobs/{job_id}:
+    get:
+      summary: Get job status
+      operationId: getJob
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Job state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/valuation/{valuation_id}:
+    get:
+      summary: Get stored valuation result
+      operationId: getValuation
+      parameters:
+        - name: valuation_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Stored valuation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValuationResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/batch:
+    post:
+      summary: Enqueue batch valuation processing
+      operationId: createBatchJob
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BatchRequest"
+      responses:
+        "202":
+          description: Batch job accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobAcceptedResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/batch/upload:
+    post:
+      summary: Upload CSV with batch URLs
+      operationId: uploadBatchCSV
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "202":
+          description: Batch upload accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BatchUploadAcceptedResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+components:
+  schemas:
+    ValuationType:
+      type: string
+      enum: [residential, commercial]
+    JobStatus:
+      type: string
+      enum: [queued, processing, done, failed]
+    MarketStatus:
+      type: string
+      enum: [below_market, in_market, above_market]
+    SourceName:
+      type: string
+      enum: [manual, avito, cian, batch]
+    Factor:
+      type: object
+      required: [name, direction, strength, description]
+      properties:
+        name:
+          type: string
+        direction:
+          type: string
+          enum: [positive, negative, neutral]
+        strength:
+          type: number
+        description:
+          type: string
+    Comparable:
+      type: object
+      required:
+        - listing_id
+        - source_name
+        - adjusted_price
+        - similarity_score
+        - match_reason
+      properties:
+        listing_id:
+          type: string
+        source_name:
+          $ref: "#/components/schemas/SourceName"
+        source_url:
+          type: string
+          format: uri
+        district:
+          type: string
+        area_total:
+          type: number
+        rooms:
+          type: integer
+        floor:
+          type: integer
+        condition:
+          type: string
+        listing_price:
+          type: number
+        adjusted_price:
+          type: number
+        similarity_score:
+          type: number
+        match_reason:
+          type: string
+    PropertyPayload:
+      type: object
+      properties:
+        property_type:
+          type: string
+        commercial_subtype:
+          type: string
+        address:
+          type: string
+        district:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        area_total:
+          type: number
+        area_living:
+          type: number
+        area_kitchen:
+          type: number
+        rooms:
+          type: integer
+        floor:
+          type: integer
+        floors_total:
+          type: integer
+        year_built:
+          type: integer
+        condition:
+          type: string
+        has_balcony:
+          type: boolean
+        has_elevator:
+          type: boolean
+        has_parking:
+          type: boolean
+        has_separate_entrance:
+          type: boolean
+        line_type:
+          type: string
+        usage_type:
+          type: string
+        listing_price:
+          type: number
+    ValuationByPayloadRequest:
+      type: object
+      required: [valuation_type, property]
+      properties:
+        valuation_type:
+          $ref: "#/components/schemas/ValuationType"
+        property:
+          $ref: "#/components/schemas/PropertyPayload"
+    ValuationByURLRequest:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+    BatchRequest:
+      type: object
+      required: [urls]
+      properties:
+        urls:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            format: uri
+    JobAcceptedResponse:
+      type: object
+      required: [job_id, status]
+      properties:
+        job_id:
+          type: string
+        status:
+          type: string
+          enum: [accepted]
+    BatchUploadAcceptedResponse:
+      allOf:
+        - $ref: "#/components/schemas/JobAcceptedResponse"
+        - type: object
+          required: [items_total]
+          properties:
+            items_total:
+              type: integer
+    JobResponse:
+      type: object
+      required:
+        [job_id, status, source_name, items_total, items_processed, items_succeeded, items_failed, created_at, updated_at]
+      properties:
+        job_id:
+          type: string
+        status:
+          $ref: "#/components/schemas/JobStatus"
+        source_name:
+          $ref: "#/components/schemas/SourceName"
+        valuation_id:
+          type: string
+        result_valuation_ids:
+          type: array
+          items:
+            type: string
+        items_total:
+          type: integer
+        items_processed:
+          type: integer
+        items_succeeded:
+          type: integer
+        items_failed:
+          type: integer
+        error_message:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    ValuationResponse:
+      type: object
+      required:
+        - valuation_id
+        - valuation_type
+        - valuation_method
+        - model_name
+        - model_version
+        - feature_schema_version
+        - p10
+        - p50
+        - p90
+        - confidence_score
+        - factors
+        - summary
+        - comparables
+        - data_source_summary
+        - created_at
+      properties:
+        valuation_id:
+          type: string
+        valuation_type:
+          $ref: "#/components/schemas/ValuationType"
+        valuation_method:
+          type: string
+          example: comparables_engine_v1
+        model_name:
+          type: string
+        model_version:
+          type: string
+        feature_schema_version:
+          type: string
+        p10:
+          type: number
+        p50:
+          type: number
+        p90:
+          type: number
+        confidence_score:
+          type: number
+        market_status:
+          $ref: "#/components/schemas/MarketStatus"
+        price_diff_abs:
+          type: number
+        price_diff_pct:
+          type: number
+        factors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Factor"
+        summary:
+          type: string
+        comparables:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comparable"
+        data_source_summary:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        request_id:
+          type: string
+        error:
+          $ref: "#/components/schemas/Error"
