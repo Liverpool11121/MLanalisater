@@ -2,11 +2,11 @@ services:
   postgres:
     image: postgres:16
     environment:
-      POSTGRES_DB: mlanalisator
-      POSTGRES_USER: mlanalisator
-      POSTGRES_PASSWORD: mlanalisator
+      POSTGRES_DB: ${POSTGRES_DB:-mlanalisator}
+      POSTGRES_USER: ${POSTGRES_USER:-mlanalisator}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mlanalisator}
     ports:
-      - "5432:5432"
+      - "${DOCKER_POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -21,11 +21,11 @@ services:
       dockerfile: ../infra/docker/ml-service.Dockerfile
     environment:
       ML_HTTP_ADDR: 0.0.0.0:8090
-      ML_MODEL_VERSION: "2026-03-27"
-      ML_FEATURE_SCHEMA_VERSION: v1
-      ML_INTERNAL_API_KEY: ml-internal-dev-key
+      ML_MODEL_VERSION: ${ML_MODEL_VERSION:-2026-03-27}
+      ML_FEATURE_SCHEMA_VERSION: ${ML_FEATURE_SCHEMA_VERSION:-v1}
+      ML_INTERNAL_API_KEY: ${ML_INTERNAL_API_KEY:-ml-internal-dev-key}
     ports:
-      - "8090:8090"
+      - "${DOCKER_ML_PORT:-8090}:8090"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/healthz')"]
       interval: 5s
@@ -40,15 +40,17 @@ services:
       APP_ENV: docker
       HTTP_ADDR: 0.0.0.0:8080
       ML_SERVICE_BASE_URL: http://ml-service:8090
-      ML_SERVICE_API_KEY: ml-internal-dev-key
-      POSTGRES_DSN: postgres://mlanalisator:mlanalisator@postgres:5432/mlanalisator?sslmode=disable
-      API_KEY: dev-api-key
-      PUBLIC_AUTH_ENABLED: "false"
+      ML_SERVICE_API_KEY: ${ML_SERVICE_API_KEY:-ml-internal-dev-key}
+      POSTGRES_DSN: ${DOCKER_POSTGRES_DSN:-postgres://mlanalisator:mlanalisator@postgres:5432/mlanalisator?sslmode=disable}
+      API_KEY: ${API_KEY:-dev-api-key}
+      PUBLIC_AUTH_ENABLED: "${PUBLIC_AUTH_ENABLED:-false}"
       SEED_DATASET_PATH: /seed/market_listings.csv
-      SEED_IMPORT_ENABLED: "true"
-      ASYNC_IN_PROCESS: "false"
+      SEED_IMPORT_ENABLED: "${SEED_IMPORT_ENABLED:-true}"
+      ASYNC_IN_PROCESS: "${ASYNC_IN_PROCESS:-false}"
+      LISTING_HTML_FETCH_MODE: ${LISTING_HTML_FETCH_MODE:-auto}
+      LISTING_HTML_BROWSER_BUDGET_MS: ${LISTING_HTML_BROWSER_BUDGET_MS:-3500}
     ports:
-      - "8081:8080"
+      - "${DOCKER_BACKEND_PORT:-8081}:8080"
     volumes:
       - ../../seed:/seed:ro
     depends_on:
@@ -70,13 +72,15 @@ services:
     environment:
       APP_ENV: docker
       ML_SERVICE_BASE_URL: http://ml-service:8090
-      ML_SERVICE_API_KEY: ml-internal-dev-key
-      POSTGRES_DSN: postgres://mlanalisator:mlanalisator@postgres:5432/mlanalisator?sslmode=disable
-      API_KEY: dev-api-key
-      PUBLIC_AUTH_ENABLED: "false"
+      ML_SERVICE_API_KEY: ${ML_SERVICE_API_KEY:-ml-internal-dev-key}
+      POSTGRES_DSN: ${DOCKER_POSTGRES_DSN:-postgres://mlanalisator:mlanalisator@postgres:5432/mlanalisator?sslmode=disable}
+      API_KEY: ${API_KEY:-dev-api-key}
+      PUBLIC_AUTH_ENABLED: "${PUBLIC_AUTH_ENABLED:-false}"
       SEED_DATASET_PATH: /seed/market_listings.csv
-      SEED_IMPORT_ENABLED: "true"
-      WORKER_POLL_INTERVAL: 2s
+      SEED_IMPORT_ENABLED: "${SEED_IMPORT_ENABLED:-true}"
+      WORKER_POLL_INTERVAL: ${DOCKER_WORKER_POLL_INTERVAL:-2s}
+      LISTING_HTML_FETCH_MODE: ${LISTING_HTML_FETCH_MODE:-auto}
+      LISTING_HTML_BROWSER_BUDGET_MS: ${LISTING_HTML_BROWSER_BUDGET_MS:-3500}
     volumes:
       - ../../seed:/seed:ro
     depends_on:
@@ -92,13 +96,13 @@ services:
       context: ../../frontend
       dockerfile: ../infra/docker/frontend.Dockerfile
       args:
-        NEXT_PUBLIC_API_BASE_URL: http://localhost:8081
-        NEXT_PUBLIC_API_KEY: dev-api-key
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8081}
+        NEXT_PUBLIC_API_KEY: ${NEXT_PUBLIC_API_KEY:-dev-api-key}
     environment:
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:8081
-      NEXT_PUBLIC_API_KEY: dev-api-key
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8081}
+      NEXT_PUBLIC_API_KEY: ${NEXT_PUBLIC_API_KEY:-dev-api-key}
     ports:
-      - "3000:3000"
+      - "${DOCKER_FRONTEND_PORT:-3000}:3000"
     depends_on:
       backend:
         condition: service_healthy

@@ -37,8 +37,10 @@
 Основная команда:
 
 ```bash
-BACKEND_PORT=8081 bash scripts/dev-up.sh
+bash scripts/dev-up.sh
 ```
+
+Скрипт теперь автоматически подхватывает корневой `.env` и `.env.local`, поэтому чаще всего ничего руками экспортировать уже не нужно.
 
 ### 2. Lite-режим
 
@@ -63,6 +65,8 @@ powershell -ExecutionPolicy Bypass -File scripts/dev-up-lite.ps1
 ```bash
 docker compose -f infra/compose/docker-compose.yml up --build
 ```
+
+`docker-compose.yml` тоже завязан на корневой `.env`, поэтому хост-порты, ключи и часть dev-настроек можно менять в одном месте.
 
 ## Порты
 

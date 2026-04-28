@@ -9,8 +9,34 @@ LOG_DIR="${RUN_DIR}/logs"
 
 mkdir -p "${LOG_DIR}"
 
-GO_BIN="${GO_BIN:-/c/Program Files/Go/bin/go.exe}"
-PYTHON_BIN="${PYTHON_BIN:-/c/msys64/ucrt64/bin/python.exe}"
+for env_file in "${REPO_ROOT}/.env" "${REPO_ROOT}/.env.local"; do
+  if [[ -f "${env_file}" ]]; then
+    set -a
+    # shellcheck disable=SC1090
+    source "${env_file}"
+    set +a
+    echo "[info] loaded env file: ${env_file}"
+  fi
+done
+
+if [[ -z "${GO_BIN:-}" ]]; then
+  if command -v go >/dev/null 2>&1; then
+    GO_BIN="go"
+  else
+    GO_BIN="/c/Program Files/Go/bin/go.exe"
+  fi
+fi
+
+if [[ -z "${PYTHON_BIN:-}" ]]; then
+  if command -v python >/dev/null 2>&1; then
+    PYTHON_BIN="python"
+  elif command -v python3 >/dev/null 2>&1; then
+    PYTHON_BIN="python3"
+  else
+    PYTHON_BIN="/c/msys64/ucrt64/bin/python.exe"
+  fi
+fi
+
 NPM_BIN="${NPM_BIN:-npm}"
 DOCKER_BIN="${DOCKER_BIN:-docker}"
 
@@ -28,12 +54,15 @@ POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-mlanalisator}"
 
 API_KEY="${API_KEY:-dev-api-key}"
 ML_INTERNAL_API_KEY="${ML_INTERNAL_API_KEY:-ml-internal-dev-key}"
+ML_SERVICE_API_KEY="${ML_SERVICE_API_KEY:-${ML_INTERNAL_API_KEY}}"
 PUBLIC_AUTH_ENABLED="${PUBLIC_AUTH_ENABLED:-false}"
 POSTGRES_DSN="${POSTGRES_DSN:-postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}?sslmode=disable}"
 AUTO_START_POSTGRES="${AUTO_START_POSTGRES:-true}"
 COMPOSE_FILE="${COMPOSE_FILE:-${REPO_ROOT}/infra/compose/docker-compose.yml}"
 SEED_DATASET_PATH="${SEED_DATASET_PATH:-${REPO_ROOT}/seed/market_listings.csv}"
 WORKER_POLL_INTERVAL="${WORKER_POLL_INTERVAL:-500ms}"
+LISTING_HTML_FETCH_MODE="${LISTING_HTML_FETCH_MODE:-auto}"
+LISTING_HTML_BROWSER_PATH="${LISTING_HTML_BROWSER_PATH:-}"
 LISTING_HTML_BROWSER_BUDGET_MS="${LISTING_HTML_BROWSER_BUDGET_MS:-2000}"
 
 BACKEND_LOG="${LOG_DIR}/backend.log"
@@ -187,6 +216,7 @@ echo "  - ${FRONTEND_LOG}"
 echo "[info] postgres dsn: ${POSTGRES_DSN}"
 echo "[info] seed dataset: ${SEED_DATASET_PATH}"
 echo "[info] worker poll interval: ${WORKER_POLL_INTERVAL}"
+echo "[info] listing html fetch mode: ${LISTING_HTML_FETCH_MODE}"
 echo "[info] browser budget ms: ${LISTING_HTML_BROWSER_BUDGET_MS}"
 
 if [[ "${AUTO_START_POSTGRES}" == "true" ]]; then
@@ -229,6 +259,8 @@ wait_http "ml-service" "http://${ML_HOST}:${ML_PORT}/healthz"
   export POSTGRES_DSN
   export SEED_DATASET_PATH
   export WORKER_POLL_INTERVAL
+  export LISTING_HTML_FETCH_MODE
+  export LISTING_HTML_BROWSER_PATH
   export LISTING_HTML_BROWSER_BUDGET_MS
   "${GO_BIN}" run ./cmd/api
 ) >"${BACKEND_LOG}" 2>&1 &
@@ -245,6 +277,8 @@ wait_http "backend" "http://${BACKEND_HOST}:${BACKEND_PORT}/healthz"
   export POSTGRES_DSN
   export SEED_DATASET_PATH
   export WORKER_POLL_INTERVAL
+  export LISTING_HTML_FETCH_MODE
+  export LISTING_HTML_BROWSER_PATH
   export LISTING_HTML_BROWSER_BUDGET_MS
   "${GO_BIN}" run ./cmd/worker
 ) >"${WORKER_LOG}" 2>&1 &
