@@ -216,7 +216,6 @@ export function ValuationStudio() {
   return (
     <div className="page-shell">
       <section className="hero">
-        <div className="hero-kicker">Strict MVP</div>
         <div className="hero-grid">
           <div>
             <h1 className="hero-title">
@@ -458,7 +457,7 @@ export function ValuationStudio() {
                   onClick={submitUrl}
                   disabled={isPending}
                 >
-                  {isPending ? "Создаём job..." : "Запустить async-обработку"}
+                  {isPending ? "Создаём job..." : "Запустить обработку"}
                 </button>
                 <span className="hint">
                   URL flow использует HTML-only парсеры Avito и Cian, затем ищет аналоги
