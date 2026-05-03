@@ -4,13 +4,21 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+try:  # Pydantic v2
+    from pydantic import ConfigDict
+except Exception:  # pragma: no cover - Pydantic v1
+    ConfigDict = None  # type: ignore
+
 ValuationType = Literal["residential", "commercial"]
 SourceName = Literal["manual", "avito", "cian", "batch"]
 
 
 class PropertyPayload(BaseModel):
-    class Config:
-        extra = "allow"
+    if ConfigDict is not None:
+        model_config = ConfigDict(extra="allow")
+    else:  # pragma: no cover - Pydantic v1 fallback
+        class Config:
+            extra = "allow"
 
     property_type: str | None = None
     commercial_subtype: str | None = None
@@ -41,14 +49,6 @@ class PredictionContext(BaseModel):
     request_id: str | None = None
 
 
-class PredictRequest(BaseModel):
-    contract_version: str = Field(min_length=1)
-    valuation_type: ValuationType
-    property: PropertyPayload
-    context: PredictionContext
-    candidate_pool: list["MarketListingPayload"] = Field(default_factory=list)
-
-
 class MarketListingPayload(BaseModel):
     listing_id: str
     valuation_type: ValuationType
@@ -69,6 +69,14 @@ class MarketListingPayload(BaseModel):
     observed_at: str | None = None
 
 
+class PredictRequest(BaseModel):
+    contract_version: str = Field(min_length=1)
+    valuation_type: ValuationType
+    property: PropertyPayload
+    context: PredictionContext
+    candidate_pool: list[MarketListingPayload] = Field(default_factory=list)
+
+
 class Factor(BaseModel):
     name: str
     direction: Literal["positive", "negative", "neutral"]
@@ -86,6 +94,7 @@ class Comparable(BaseModel):
     floor: int | None = None
     condition: str | None = None
     listing_price: float | None = None
+    observed_at: str | None = None
     adjusted_price: float
     similarity_score: float
     match_reason: str
@@ -104,6 +113,3 @@ class PredictResponse(BaseModel):
     summary: str
     comparables: list[Comparable]
     data_source_summary: str
-
-
-PredictRequest.update_forward_refs()

@@ -17,7 +17,7 @@
 - `comparables`
 - `summary`
 
-Важно: в текущем MVP это не "полноценный train/inference pipeline", а сервис оценки по аналогам.
+Важно: теперь это гибридный сервис: свежие аналоги остаются главным рыночным сигналом, а обучаемый табличный артефакт используется как model prior и fallback.
 
 ## Технологии
 
@@ -26,7 +26,7 @@
 - `Pydantic`
 - `Uvicorn`
 
-Дополнительно в репозитории есть тренировочные скрипты на `numpy`, а для экспериментальной ветки — `catboost`.
+Для обучения табличного baseline используется `numpy` через optional extra `training`; для экспериментальной ветки можно поставить `catboost`.
 
 ## Какой endpoint реально используется
 
@@ -49,10 +49,13 @@ X-Internal-API-Key
 Текущий рабочий путь:
 
 ```text
-PredictorService -> comparables_engine.predict_from_candidates()
+PredictorService
+  -> model_runtime.build_runtime()
+  -> comparables_engine.predict_from_candidates()
+  -> hybrid blend или model fallback
 ```
 
-То есть сервис не берёт "сырые данные рынка" сам. Аналоги уже подготовлены backend и приходят в `candidate_pool`.
+Сервис не берёт "сырые данные рынка" сам. Аналоги уже подготовлены backend и приходят в `candidate_pool`. Если аналогов достаточно, они доминируют в оценке; если нет — сервис возвращает модельный fallback.
 
 ## Что такое `candidate_pool`
 
@@ -73,7 +76,7 @@ ML-сервис не ходит в PostgreSQL напрямую. Это важн�
 
 ## Как считается цена
 
-Основной алгоритм лежит в `app/services/comparables_engine.py`.
+Основной рыночный алгоритм лежит в `app/services/comparables_engine.py`; модельный prior — в `app/services/tabular_ridge.py` и `app/services/model_runtime.py`.
 
 ### Шаг 1. Фильтрация аналогов
 
@@ -143,28 +146,25 @@ adjusted = candidate_price / max(candidate_area, 1.0) * max(subject_area, 1.0)
 
 Это не полноценный explainable AI, а объясняющий слой для MVP.
 
-## Что есть кроме рабочего алгоритма
+## Модельный путь
 
-Внутри сервиса есть ещё задел под "модельный" путь:
+Внутри сервиса теперь есть рабочий артефактный путь:
 
-- `predictor_core.py` — stub predictor
-- `model_runtime.py` — рантайм для артефактов
-- `scripts/train_baseline.py` — генерация простых линейных артефактов
-- `scripts/train_catboost.py` — генерация CatBoost-модели
+- `tabular_ridge.py` — encoding признаков и inference по ridge-артефакту;
+- `model_runtime.py` — загрузка tabular/legacy/CatBoost артефактов;
+- `scripts/train_tabular_ridge.py` — обучение на CSV с реальными нормализованными строками;
+- `scripts/train_baseline.py` и `scripts/train_catboost.py` — старые/экспериментальные скрипты.
 
-Но важно говорить честно:
-
-- текущий продовый путь идёт не через эти артефакты
-- training scripts работают на синтетических данных, а не на реальном train dataset
+Важно: модель не должна заменять свежие аналоги. Для недвижимости правильнее использовать её как prior/fallback, пока нет сильного свежего train/eval датасета.
 
 ## Артефакты
 
 В `artifacts/` лежат:
 
-- `linear_residential_v1.json`
-- `linear_commercial_v1.json`
+- `tabular_ridge_residential_v1.json` — новый обучаемый residential baseline;
+- `linear_residential_v1.json` и `linear_commercial_v1.json` — legacy fallback-артефакты.
 
-Это baseline-артефакты. Они полезны как технический задел, но не являются главным используемым механизмом MVP.
+Commercial пока нельзя нормально обучить из `seed/new.csv`, потому что в нём нет commercial-строк.
 
 ## Данные
 
@@ -179,20 +179,21 @@ seed/market_listings.csv
 Поэтому важно не путать:
 
 - `seed/market_listings.csv` — демонстрационная база аналогов для MVP
-- `scripts/train_*.py` — заготовка под обучение моделей
+- `seed/new.csv` — большой historical residential dataset для tabular baseline
+- `scripts/train_tabular_ridge.py` — текущий обучаемый baseline pipeline
 
 ## Что важно на защите
 
-- ML-сервис сейчас работает как `comparables engine`, а не как большая обученная модель.
+- ML-сервис теперь гибридный: аналоги + табличный model prior.
 - Backend подбирает аналоги заранее, а ML-сервис рассчитывает интервал и объяснение.
 - Ответ ML-сервиса стабилен по контракту и удобен для frontend.
-- В проекте уже есть задел под артефактные модели, но он пока не главный.
+- Модельный путь уже подключён, но качество ограничено свежестью и полнотой датасета.
 
 ## Ограничения текущего состояния
 
-- нет настоящего train/eval пайплайна на боевом датасете
-- часть альтернативного model runtime пока не подключена к рабочему пути
-- качество оценки ограничено качеством `candidate_pool`
+- commercial-модель пока не обучена на достаточном датасете
+- residential training data исторический, поэтому свежие аналоги должны иметь больший вес
+- качество оценки ограничено качеством `candidate_pool` и нормализацией признаков
 
 ## Где смотреть краткий аудит
 

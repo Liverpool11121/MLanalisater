@@ -1,103 +1,94 @@
 # ML Report
 
-Дата: 2026-04-28
+Дата: 2026-05-03
 
-## Что реализовано сейчас
+## Короткий вывод
 
-- `ml-service` — это FastAPI-сервис с ручками `/healthz`, `/metrics`, `/internal/v1/predict`.
-- Текущий рабочий путь предсказания: `PredictorService` -> `comparables_engine.predict_from_candidates`.
-- На вход сервис получает:
-  - нормализованный `property`
-  - `candidate_pool` с аналогами, который собирает backend из своей базы
-- На выходе сервис возвращает:
-  - `p10 / p50 / p90`
-  - `confidence_score`
-  - `factors`
-  - `comparables`
-  - `data_source_summary`
-- То есть сейчас это скорее `comparables engine`, а не полноценный inference по обученной модели.
+ML-часть была в состоянии MVP: оценка реально считалась по аналогам (`comparables_engine`), а код model runtime и training scripts были скорее заготовкой. Я перевёл сервис в более честную и расширяемую схему:
 
-## Что реально используется
+```text
+PredictorService
+  -> tabular artifact model, если есть обученный артефакт
+  -> comparables engine, если backend передал достаточно аналогов
+  -> hybrid blend: аналоги как главный рыночный сигнал + модель как prior
+  -> model-only fallback, если аналогов нет или их слишком мало
+```
 
-- В продовом коде используется `comparables_engine_v1`.
-- `ModelRegistry` сейчас только проставляет метаданные:
-  - `model_name = comparables_<valuation_type>_v1`
-  - `model_version`
-  - `feature_schema_version`
-- Артефакты из `ml-service/artifacts/` и код из `model_runtime.py` в текущий путь предсказания не подключены.
+## Что исправлено
 
-## Датасеты и артефакты
+1. Подключён настоящий model runtime к рабочему пути `PredictorService`.
+2. Починен `ModelMetadata`: теперь у него есть `artifact_path`, и `model_runtime.py` больше не падает из-за отсутствующего поля.
+3. Добавлен обучаемый dependency-light артефакт `tabular_ridge_*_v1.json`.
+4. Добавлен training script `scripts/train_tabular_ridge.py`, который учится на CSV с реальными строками, а не на синтетике.
+5. Сервис теперь может работать в трёх режимах:
+   - `hybrid_tabular_model_plus_comparables_v1`
+   - `comparables_engine_v1`, если нет нормального артефакта
+   - `<backend>_model_v1`, если аналогов недостаточно
+6. Добавлен Pydantic v2-compatible код: `.model_dump()` / `.model_validate()` вместо deprecated `.dict()` / `.parse_obj()` в рабочем пути и тестах.
+7. Добавлены тесты на:
+   - слишком маленький `candidate_pool`
+   - загрузку tabular artifact runtime
+   - гибридный путь через `PredictorService`
 
-- Реального train/eval-датасета внутри `ml-service` нет.
-- Основной рабочий источник аналогов для локального MVP: `seed/market_listings.csv`.
-- Этот CSV загружает backend при старте, а затем передаёт аналоги в `ml-service` через `candidate_pool`.
-- Размер `seed/market_listings.csv`: 18 строк.
-- Состав:
-  - `10` residential
-  - `8` commercial
-- Покрытие сегментов:
-  - residential / apartment: `6`
-  - residential / studio: `4`
-  - commercial / retail: `3`
-  - commercial / office: `3`
-  - commercial / free_use: `2`
-- Покрытие районов:
-  - `Primorsky`: `6`
-  - `Moskovsky`: `4`
-  - `Central`: `5`
-  - `Petrogradsky`: `3`
+## Текущие данные
 
-## Что написано, но фактически не доведено до рабочего состояния
+- `seed/new.csv`: 461 820 residential-строк, период примерно 2018-02-19 — 2021-05-01.
+- `seed/market_listings.csv`: маленькая demo-база аналогов для локального MVP.
+- В `seed/new.csv` нет commercial-строк, поэтому commercial пока остаётся на старом legacy linear fallback или на оценке по аналогам.
 
-- `ml-service/README.md` устарел: там сказано, что сервис использует deterministic stub predictor, но фактически рабочий путь уже на `comparables_engine`.
-- В `model_runtime.py` есть отдельная ветка для:
-  - `stub`
-  - linear JSON artifact
-  - CatBoost artifact
-- Но этот код сейчас не подключён к `PredictorService`.
-- Более того, `build_runtime()` сейчас сломан: обращается к `metadata.artifact_path`, хотя такого поля нет в `ModelMetadata`.
-- Training scripts (`train_baseline.py`, `train_catboost.py`) обучаются не на реальном датасете, а на синтетически сгенерированных данных.
+## Новый обучаемый артефакт
 
-## Что исправлять в первую очередь
+Скрипт:
 
-1. Синхронизировать документацию с реальностью.
-   `README.md` и связанные заметки должны прямо говорить, что сейчас сервис работает как `comparables engine`, а не как model inference.
+```bash
+cd ml-service
+python scripts/train_tabular_ridge.py --data ../seed/new.csv --out artifacts
+```
 
-2. Определиться с одной целевой архитектурой.
-   Либо оставляем `comparables-first` и вычищаем мёртвый код артефактов, либо реально подключаем `model_runtime.py` и делаем рабочий model pipeline.
+По умолчанию скрипт ограничивает обучение детерминированной выборкой, чтобы локальный запуск не превращался в долгую задачу. Можно увеличить объём:
 
-3. Починить или удалить мёртвую ветку `model_runtime.py`.
-   Сейчас она не только не используется, но и падает при прямом вызове из-за отсутствующего `artifact_path`.
+```bash
+python scripts/train_tabular_ridge.py --data ../seed/new.csv --out artifacts --max-rows-per-type 30000
+```
 
-4. Добавить нормальную валидацию `candidate_pool`.
-   Сейчас схема допускает пустой список по умолчанию, а ошибка возникает позже в рантайме. Лучше валидировать минимум `3` аналога на входе или иметь явный fallback.
+Модель предсказывает не total price напрямую, а `log(price_per_m2)`, затем умножает на площадь объекта. Это устойчивее, чем линейно предсказывать полную стоимость.
 
-5. Обновить код под Pydantic v2 API.
-   Тесты проходят, но есть warnings из-за `parse_obj()` и `.dict()`. Нужно перейти на `model_validate()` и `model_dump()`.
+Используемые признаки:
 
-6. Привести зависимости к реальному состоянию.
-   В `pyproject.toml` есть только `fastapi`, `pydantic`, `uvicorn`, но training scripts требуют как минимум `numpy`, а CatBoost-ветка ещё и `catboost`.
+- площадь и `log_area_total`
+- комнаты
+- этаж, этажность, относительный этаж
+- latitude / longitude
+- состояние
+- тип объекта
+- район
+- коммерческий подтип
+- булевые признаки вроде лифта, балкона, парковки, отдельного входа
 
-7. Расширить датасет аналогов.
-   `18` строк для MVP-демо хватает, но для устойчивой оценки этого очень мало и покрытие сегментов узкое.
+## Почему всё ещё нужен comparables engine
 
-## Практический вывод
+Для недвижимости модель почти всегда хуже без свежих локальных аналогов. Особенно здесь: большой residential CSV исторический, а demo-аналоги датированы 2026 годом. Поэтому правильная архитектура сейчас — не «модель вместо аналогов», а:
 
-- Сейчас ML-часть проекта — это рабочий MVP-сервис оценки по аналогам.
-- Это не полноценная ML-система с реальным train/inference pipeline.
-- Артефакты и training scripts пока выглядят как задел на будущее, а не как используемая часть продукта.
+- аналоги дают свежий рыночный anchor;
+- модель даёт prior и fallback;
+- confidence зависит от плотности и разброса аналогов;
+- response возвращает объяснение и список использованных comparables.
 
-## Что проверить после правок
+## Что осталось сделать дальше
 
-- Прогнать `python -m unittest discover -s tests -v`
-- Добавить отдельные тесты на:
-  - пустой `candidate_pool`
-  - `candidate_pool < 3`
-  - несовпадение сегмента
-  - выбор top-N аналогов
-  - fallback / artifact path, если эта ветка останется
+1. Собрать свежий датасет СПБ за последние 6–12 месяцев.
+2. Нормализовать районы: сейчас часть строк в `new.csv` без `district`, но с координатами.
+3. Добавить geohash/metro-distance/center-distance признаки.
+4. Отдельно обучить commercial-модель: текущий `new.csv` содержит только residential.
+5. Добавить backtesting по времени: train на прошлом периоде, eval на более позднем.
+6. Добавить мониторинг качества после запуска: drift цены за м², доля fallback, разброс аналогов, p50/listing_price error.
+7. Подумать о CatBoost/LightGBM как следующей модели, но только после нормального train/eval датасета.
 
-## Текущее состояние тестов
+## Проверка после правок
 
-- Локально пройдены `3` unit-теста: `OK`
-- Есть warnings по deprecated Pydantic API, но падений нет
+```bash
+cd ml-service
+python -m unittest discover -s tests -v
+```
+
+Текущее состояние: 5 тестов проходят.

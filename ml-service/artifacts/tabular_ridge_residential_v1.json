@@ -1,0 +1,174 @@
+{
+  "artifact_type": "tabular_ridge_log_price_per_m2",
+  "valuation_type": "residential",
+  "model_name": "tabular_ridge_residential_v1",
+  "model_version": "2026-05-03",
+  "feature_schema_version": "v2",
+  "target": "log_price_per_m2",
+  "numeric_features": {
+    "log_area_total": {
+      "default": 3.9318256327243257,
+      "mean": 3.9567465807468416,
+      "std": 0.43750640977330113
+    },
+    "rooms": {
+      "default": 2.0,
+      "mean": 1.7695985906631433,
+      "std": 1.1011706364773108
+    },
+    "floor": {
+      "default": 6.0,
+      "mean": 7.565622247388951,
+      "std": 5.660863208250165
+    },
+    "floors_total": {
+      "default": 13.0,
+      "mean": 14.29004655844973,
+      "std": 7.081866772609846
+    },
+    "floor_ratio": {
+      "default": 0.5384615384615384,
+      "mean": 0.5457428641123088,
+      "std": 0.28094072479687904
+    },
+    "latitude": {
+      "default": 59.939084,
+      "mean": 59.932154755341635,
+      "std": 0.08557558239084403
+    },
+    "longitude": {
+      "default": 30.322105,
+      "mean": 30.318334463256573,
+      "std": 0.11909554383453261
+    },
+    "area_living_ratio": {
+      "default": 0.0,
+      "mean": 0.0,
+      "std": 1e-06
+    },
+    "area_kitchen_ratio": {
+      "default": 0.0,
+      "mean": 0.0,
+      "std": 1e-06
+    },
+    "year_built_age": {
+      "default": 0.0,
+      "mean": 0.0,
+      "std": 1e-06
+    },
+    "has_balcony": {
+      "default": 0.0,
+      "mean": 0.0,
+      "std": 1e-06
+    },
+    "has_elevator": {
+      "default": 0.0,
+      "mean": 0.0,
+      "std": 1e-06
+    },
+    "has_parking": {
+      "default": 0.0,
+      "mean": 0.0,
+      "std": 1e-06
+    },
+    "has_separate_entrance": {
+      "default": 0.0,
+      "mean": 0.0,
+      "std": 1e-06
+    },
+    "is_first_floor": {
+      "default": 0.0,
+      "mean": 0.06253932301497421,
+      "std": 0.24214775327265778
+    },
+    "is_top_floor": {
+      "default": 0.0,
+      "mean": 0.09349440040266767,
+      "std": 0.2911423425786552
+    }
+  },
+  "categorical_features": {
+    "property_type": [
+      "apartment"
+    ],
+    "commercial_subtype": [],
+    "district": [],
+    "condition": [
+      "good"
+    ],
+    "line_type": [],
+    "usage_type": []
+  },
+  "feature_names": [
+    "log_area_total",
+    "rooms",
+    "floor",
+    "floors_total",
+    "floor_ratio",
+    "latitude",
+    "longitude",
+    "area_living_ratio",
+    "area_kitchen_ratio",
+    "year_built_age",
+    "has_balcony",
+    "has_elevator",
+    "has_parking",
+    "has_separate_entrance",
+    "is_first_floor",
+    "is_top_floor",
+    "property_type=apartment",
+    "property_type=__other__",
+    "commercial_subtype=__other__",
+    "district=__other__",
+    "condition=good",
+    "condition=__other__",
+    "line_type=__other__",
+    "usage_type=__other__"
+  ],
+  "intercept": 11.738705934831763,
+  "weights": [
+    0.16560629500575863,
+    -0.14854308119649698,
+    0.022021135537846688,
+    -0.05691269502421505,
+    0.0028941307764523117,
+    0.040129371919069096,
+    -0.0006000163923276739,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    -0.018109048898262953,
+    -0.01723409241843924,
+    1.2946240754999228e-12,
+    0.0,
+    1.2946240754999228e-12,
+    1.2946240754999228e-12,
+    1.2946240754999228e-12,
+    0.0,
+    1.2946240754999228e-12,
+    2.1308838422117256e-11
+  ],
+  "data_period": {
+    "start": "2018-09-08",
+    "end": "2021-05-01"
+  },
+  "calibration": {
+    "residual_std_log": 0.32591929256766244,
+    "n_train": 7947,
+    "n_valid": 2053,
+    "train": {
+      "rmse_log": 0.3096,
+      "mape_total": 0.2373,
+      "median_ape_total": 0.1818
+    },
+    "valid": {
+      "rmse_log": 0.3261,
+      "mape_total": 0.2409,
+      "median_ape_total": 0.1787
+    }
+  }
+}

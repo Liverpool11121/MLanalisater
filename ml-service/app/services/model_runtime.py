@@ -3,13 +3,14 @@ from __future__ import annotations
 import json
 import math
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from app.model_registry.registry import ModelMetadata
 from app.services.feature_engineering import build_features, observed_feature_count
 from app.services.predictor_core import build_stub_prediction
+from app.services.tabular_ridge import TabularRidgeArtifact
 
 try:
     from catboost import CatBoostRegressor  # type: ignore
@@ -21,6 +22,7 @@ except Exception:  # pragma: no cover - optional dependency
 class RuntimeResult:
     prediction: dict[str, Any]
     loaded_backend: str
+    diagnostics: dict[str, Any] = field(default_factory=dict)
 
 
 class ModelRuntime:
@@ -52,7 +54,26 @@ class StubRuntime(ModelRuntime):
         )
 
 
+class TabularRidgeRuntime(ModelRuntime):
+    def __init__(self, artifact_path: Path) -> None:
+        self._artifact = TabularRidgeArtifact(artifact_path)
+
+    def predict(
+        self,
+        valuation_type: str,
+        property_data: dict[str, Any],
+        metadata: ModelMetadata,
+    ) -> RuntimeResult:
+        return RuntimeResult(
+            prediction=self._artifact.predict(valuation_type, property_data),
+            loaded_backend="tabular_ridge",
+            diagnostics={"data_period": self._artifact.payload.get("data_period", {})},
+        )
+
+
 class LinearArtifactRuntime(ModelRuntime):
+    """Compatibility runtime for the old hand-written linear JSON artifacts."""
+
     def __init__(self, artifact_path: Path) -> None:
         payload = json.loads(artifact_path.read_text(encoding="utf-8"))
         self._intercept = float(payload["intercept"])
@@ -101,10 +122,6 @@ class LinearArtifactRuntime(ModelRuntime):
                 }
             )
 
-        summary = (
-            "Artifact-backed regression model returned a deterministic price interval "
-            "from engineered property features and trained coefficients."
-        )
         return RuntimeResult(
             prediction={
                 "model_name": metadata.model_name,
@@ -115,7 +132,7 @@ class LinearArtifactRuntime(ModelRuntime):
                 "p90": round(p90, 2),
                 "confidence_score": round(confidence_score, 2),
                 "factors": factors,
-                "summary": summary,
+                "summary": "Legacy linear artifact returned a deterministic valuation interval.",
             },
             loaded_backend="linear_artifact",
         )
@@ -176,20 +193,23 @@ class CatBoostArtifactRuntime(ModelRuntime):
 
 
 def build_runtime(metadata: ModelMetadata) -> ModelRuntime:
-    artifact_path = Path(metadata.artifact_path) if metadata.artifact_path else None
     backend = os.getenv("ML_MODEL_BACKEND", "artifact").strip().lower()
-
     if backend == "stub":
         return StubRuntime()
 
+    artifact_path = Path(metadata.artifact_path) if metadata.artifact_path else None
     if artifact_path and artifact_path.exists():
         if artifact_path.suffix == ".cbm":
             try:
                 return CatBoostArtifactRuntime(artifact_path)
             except Exception:
-                pass
+                if backend == "catboost":
+                    raise
         if artifact_path.suffix == ".json":
-            return LinearArtifactRuntime(artifact_path)
+            try:
+                return TabularRidgeRuntime(artifact_path)
+            except Exception:
+                return LinearArtifactRuntime(artifact_path)
 
     return StubRuntime()
 

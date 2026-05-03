@@ -13,6 +13,15 @@ dependencies = [
   "uvicorn>=0.31.0,<1.0.0"
 ]
 
+[project.optional-dependencies]
+training = [
+  "numpy>=1.26.0,<3.0.0"
+]
+catboost = [
+  "catboost>=1.2.0,<2.0.0",
+  "numpy>=1.26.0,<3.0.0"
+]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["app*"]

@@ -9,7 +9,7 @@ from app.services.predictor import PredictorService
 class PredictorServiceTests(unittest.TestCase):
     def test_predict_uses_comparables_engine(self) -> None:
         service = PredictorService()
-        payload = PredictRequest.parse_obj(
+        payload = PredictRequest.model_validate(
             {
                 "contract_version": "1.0",
                 "valuation_type": "residential",
@@ -72,10 +72,10 @@ class PredictorServiceTests(unittest.TestCase):
         )
 
         response = service.predict(payload)
-        self.assertEqual(response.valuation_method, "comparables_engine_v1")
+        self.assertIn(response.valuation_method, {"comparables_engine_v1", "hybrid_tabular_model_plus_comparables_v1"})
         self.assertGreater(response.p50, 0)
         self.assertGreaterEqual(len(response.comparables), 3)
-        self.assertTrue(response.model_name.startswith("comparables_residential"))
+        self.assertRegex(response.model_name, r"^(tabular_ridge|legacy_linear|stub)_residential")
 
 
 if __name__ == "__main__":

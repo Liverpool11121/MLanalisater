@@ -114,6 +114,27 @@ class ComparablesEngineTests(unittest.TestCase):
         factor_names = {factor["name"] for factor in response["factors"]}
         self.assertIn("commercial_subtype", factor_names)
 
+    def test_too_small_candidate_pool_raises_explicit_error(self) -> None:
+        with self.assertRaisesRegex(ValueError, "too small"):
+            predict_from_candidates(
+                valuation_type="residential",
+                property_data={"area_total": 42.5, "property_type": "apartment", "rooms": 2},
+                candidate_pool=[
+                    {
+                        "listing_id": "a",
+                        "valuation_type": "residential",
+                        "source_name": "avito",
+                        "property_type": "apartment",
+                        "area_total": 41.5,
+                        "rooms": 2,
+                        "listing_price": 8300000,
+                    }
+                ],
+                model_name="comparables_residential_v1",
+                model_version="2026-03-27",
+                feature_schema_version="v1",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
