@@ -1,0 +1,42 @@
+{
+  "valuation_id": "val_01hxyexample",
+  "valuation_type": "residential",
+  "valuation_method": "comparables_engine_v1",
+  "model_name": "comparables_residential_v1",
+  "model_version": "2026-03-27",
+  "feature_schema_version": "v1",
+  "p10": 7810800,
+  "p50": 8490000,
+  "p90": 9169200,
+  "confidence_score": 0.81,
+  "market_status": "in_market",
+  "price_diff_abs": -40000,
+  "price_diff_pct": -0.47,
+  "factors": [
+    {
+      "name": "district",
+      "direction": "positive",
+      "strength": 0.12,
+      "description": "Район объекта сопоставлен с медианным профилем выбранных аналогов."
+    }
+  ],
+  "summary": "Оценка рассчитана по 5 сопоставимым объявлениям из локальной рыночной базы.",
+  "comparables": [
+    {
+      "listing_id": "seed_res_1",
+      "source_name": "avito",
+      "source_url": "https://www.avito.ru/spb/flat_1",
+      "district": "Primorsky",
+      "area_total": 41,
+      "rooms": 2,
+      "floor": 6,
+      "condition": "renovated",
+      "listing_price": 8300000,
+      "adjusted_price": 8420000,
+      "similarity_score": 0.92,
+      "match_reason": "тот же район, совпадает число комнат"
+    }
+  ],
+  "data_source_summary": "Локальная база аналогов, использованные источники: avito: 3, cian: 2",
+  "created_at": "2026-03-27T12:00:00Z"
+}

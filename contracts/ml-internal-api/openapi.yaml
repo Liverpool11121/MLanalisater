@@ -1,0 +1,316 @@
+openapi: 3.1.0
+info:
+  title: MLanalisator ML Internal API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8090
+paths:
+  /healthz:
+    get:
+      summary: Liveness probe
+      operationId: mlHealthz
+      responses:
+        "200":
+          description: Service is alive
+  /metrics:
+    get:
+      summary: Prometheus metrics
+      operationId: mlMetrics
+      responses:
+        "200":
+          description: Metrics payload
+  /internal/v1/predict:
+    post:
+      summary: Build valuation interval from normalized property data and candidate pool
+      operationId: predict
+      security:
+        - InternalApiKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PredictRequest"
+      responses:
+        "200":
+          description: Prediction result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PredictResponse"
+        "400":
+          description: Validation error
+  /internal/v1/models:
+    get:
+      summary: List available ML models
+      operationId: listModels
+      security:
+        - InternalApiKey: []
+      responses:
+        "200":
+          description: Available models
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelListResponse"
+components:
+  securitySchemes:
+    InternalApiKey:
+      type: apiKey
+      in: header
+      name: X-Internal-API-Key
+  schemas:
+    ValuationType:
+      type: string
+      enum: [residential, commercial]
+    SourceName:
+      type: string
+      enum: [manual, avito, cian, batch, sberbank_ast]
+    PropertyPayload:
+      type: object
+      properties:
+        property_type:
+          type: string
+        commercial_subtype:
+          type: string
+        address:
+          type: string
+        district:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        area_total:
+          type: number
+        area_living:
+          type: number
+        area_kitchen:
+          type: number
+        rooms:
+          type: integer
+        floor:
+          type: integer
+        floors_total:
+          type: integer
+        year_built:
+          type: integer
+        condition:
+          type: string
+        has_balcony:
+          type: boolean
+        has_elevator:
+          type: boolean
+        has_parking:
+          type: boolean
+        has_separate_entrance:
+          type: boolean
+        line_type:
+          type: string
+        usage_type:
+          type: string
+        listing_price:
+          type: number
+    MarketListingPayload:
+      type: object
+      required: [listing_id, valuation_type, source_name]
+      properties:
+        listing_id:
+          type: string
+        valuation_type:
+          $ref: "#/components/schemas/ValuationType"
+        source_name:
+          $ref: "#/components/schemas/SourceName"
+        source_url:
+          type: string
+          format: uri
+        property_type:
+          type: string
+        commercial_subtype:
+          type: string
+        address:
+          type: string
+        district:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        area_total:
+          type: number
+        rooms:
+          type: integer
+        floor:
+          type: integer
+        floors_total:
+          type: integer
+        condition:
+          type: string
+        listing_price:
+          type: number
+        observed_at:
+          type: string
+          format: date-time
+    PredictionContext:
+      type: object
+      required: [source]
+      properties:
+        source:
+          $ref: "#/components/schemas/SourceName"
+        job_id:
+          type: string
+        request_id:
+          type: string
+    PredictRequest:
+      type: object
+      required: [contract_version, valuation_type, property, context, candidate_pool]
+      properties:
+        contract_version:
+          type: string
+          example: "1.0"
+        model_id:
+          type: string
+        valuation_type:
+          $ref: "#/components/schemas/ValuationType"
+        property:
+          $ref: "#/components/schemas/PropertyPayload"
+        context:
+          $ref: "#/components/schemas/PredictionContext"
+        candidate_pool:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketListingPayload"
+    Factor:
+      type: object
+      required: [name, direction, strength, description]
+      properties:
+        name:
+          type: string
+        direction:
+          type: string
+          enum: [positive, negative, neutral]
+        strength:
+          type: number
+        description:
+          type: string
+    Comparable:
+      type: object
+      required:
+        - listing_id
+        - source_name
+        - adjusted_price
+        - similarity_score
+        - match_reason
+      properties:
+        listing_id:
+          type: string
+        source_name:
+          $ref: "#/components/schemas/SourceName"
+        source_url:
+          type: string
+          format: uri
+        district:
+          type: string
+        area_total:
+          type: number
+        rooms:
+          type: integer
+        floor:
+          type: integer
+        condition:
+          type: string
+        listing_price:
+          type: number
+        adjusted_price:
+          type: number
+        similarity_score:
+          type: number
+        match_reason:
+          type: string
+    PredictResponse:
+      type: object
+      required:
+        - valuation_method
+        - model_name
+        - model_version
+        - feature_schema_version
+        - p10
+        - p50
+        - p90
+        - confidence_score
+        - factors
+        - summary
+        - comparables
+        - data_source_summary
+      properties:
+        valuation_method:
+          type: string
+          example: comparables_engine_v1
+        model_id:
+          type: string
+        model_name:
+          type: string
+        model_version:
+          type: string
+        feature_schema_version:
+          type: string
+        p10:
+          type: number
+        p50:
+          type: number
+        p90:
+          type: number
+        confidence_score:
+          type: number
+        factors:
+          type: array
+          items:
+            $ref: "#/components/schemas/Factor"
+        summary:
+          type: string
+        comparables:
+          type: array
+          items:
+            $ref: "#/components/schemas/Comparable"
+        data_source_summary:
+          type: string
+    ModelInfo:
+      type: object
+      required:
+        - id
+        - display_name
+        - valuation_types
+        - model_name
+        - model_version
+        - feature_schema_version
+        - is_default
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        valuation_types:
+          type: array
+          items:
+            $ref: "#/components/schemas/ValuationType"
+        model_name:
+          type: string
+        model_version:
+          type: string
+        feature_schema_version:
+          type: string
+        description:
+          type: string
+        metrics:
+          type: object
+          additionalProperties: true
+        is_default:
+          type: boolean
+    ModelListResponse:
+      type: object
+      required: [models]
+      properties:
+        models:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModelInfo"

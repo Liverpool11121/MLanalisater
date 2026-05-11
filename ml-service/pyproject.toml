@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mlanalisator-ml-service"
+version = "0.1.0"
+description = "ML inference service scaffold for real estate valuation"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115.0,<1.0.0",
+  "joblib>=1.4.0,<2.0.0",
+  "numpy>=1.26.0,<3.0.0",
+  "pandas>=2.2.0,<3.0.0",
+  "pydantic>=1.10.0,<3.0.0",
+  "scikit-learn>=1.4.0,<2.0.0",
+  "uvicorn>=0.31.0,<1.0.0"
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]

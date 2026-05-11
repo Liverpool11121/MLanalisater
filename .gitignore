@@ -1,0 +1,30 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Go
+bin/
+dist/
+coverage.out
+
+# Node
+node_modules/
+.next/
+
+# Runtime
+*.log
+.env
+.env.local
+
+# project artifacts
+*.exe
+.gocache/
+.run/

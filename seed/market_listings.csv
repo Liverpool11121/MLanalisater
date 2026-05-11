@@ -1,0 +1,19 @@
+listing_id,valuation_type,source_name,source_url,property_type,commercial_subtype,address,district,latitude,longitude,area_total,rooms,floor,floors_total,condition,listing_price,observed_at
+res_001,residential,avito,https://www.avito.ru/spb/kvartiry/apartment_1,apartment,,Приморский проспект 1,Primorsky,59.9854,30.2448,41.8,2,6,16,renovated,8380000,2026-03-01T12:00:00Z
+res_002,residential,cian,https://www.cian.ru/sale/flat/1,apartment,,Богатырский проспект 10,Primorsky,60.0001,30.2411,43.2,2,8,16,renovated,8610000,2026-03-02T12:00:00Z
+res_003,residential,avito,https://www.avito.ru/spb/kvartiry/apartment_2,apartment,,Туристская улица 5,Primorsky,60.0123,30.2144,40.5,2,5,14,good,8010000,2026-03-03T12:00:00Z
+res_004,residential,cian,https://www.cian.ru/sale/flat/2,apartment,,Комендантский проспект 12,Primorsky,60.0061,30.2633,45.1,2,10,18,renovated,8890000,2026-03-04T12:00:00Z
+res_005,residential,avito,https://www.avito.ru/spb/kvartiry/studio_1,studio,,Московский проспект 22,Moskovsky,59.8911,30.3181,31.0,1,10,14,good,6950000,2026-03-01T12:00:00Z
+res_006,residential,cian,https://www.cian.ru/sale/flat/3,studio,,Ленинский проспект 44,Moskovsky,59.8511,30.2872,30.4,1,9,14,good,6710000,2026-03-02T12:00:00Z
+res_007,residential,avito,https://www.avito.ru/spb/kvartiry/studio_2,studio,,Звездная улица 7,Moskovsky,59.8321,30.3481,32.1,1,12,16,renovated,7180000,2026-03-03T12:00:00Z
+res_008,residential,cian,https://www.cian.ru/sale/flat/4,studio,,Варшавская улица 15,Moskovsky,59.8781,30.3091,29.8,1,7,12,good,6620000,2026-03-04T12:00:00Z
+res_009,residential,avito,https://www.avito.ru/spb/kvartiry/apartment_3,apartment,,Лиговский проспект 90,Central,59.9221,30.3551,56.0,2,4,6,renovated,13200000,2026-03-05T12:00:00Z
+res_010,residential,cian,https://www.cian.ru/sale/flat/5,apartment,,Кирочная улица 33,Central,59.9440,30.3612,53.7,2,3,5,good,12450000,2026-03-06T12:00:00Z
+com_001,commercial,avito,https://www.avito.ru/spb/kommercheskaya_nedvizhimost/1,commercial_unit,retail,Невский проспект 12,Central,59.9350,30.3250,65.0,,1,5,shell_and_core,12900000,2026-03-01T12:00:00Z
+com_002,commercial,cian,https://www.cian.ru/commercial/1,commercial_unit,retail,Садовая улица 8,Central,59.9291,30.3201,61.0,,1,5,fitted_out,13450000,2026-03-02T12:00:00Z
+com_003,commercial,avito,https://www.avito.ru/spb/kommercheskaya_nedvizhimost/2,commercial_unit,retail,Литейный проспект 7,Central,59.9420,30.3499,72.0,,1,6,fitted_out,14600000,2026-03-03T12:00:00Z
+com_004,commercial,cian,https://www.cian.ru/commercial/2,commercial_unit,office,Большой проспект П.С. 10,Petrogradsky,59.9601,30.3022,87.0,,2,7,fitted_out,16500000,2026-03-01T12:00:00Z
+com_005,commercial,avito,https://www.avito.ru/spb/kommercheskaya_nedvizhimost/3,commercial_unit,office,Каменноостровский проспект 18,Petrogradsky,59.9674,30.3101,90.0,,3,7,good,15900000,2026-03-02T12:00:00Z
+com_006,commercial,cian,https://www.cian.ru/commercial/3,commercial_unit,office,Чкаловский проспект 20,Petrogradsky,59.9611,30.2861,82.0,,2,6,fitted_out,15400000,2026-03-03T12:00:00Z
+com_007,commercial,avito,https://www.avito.ru/spb/kommercheskaya_nedvizhimost/4,commercial_unit,free_use,Богатырский проспект 18,Primorsky,60.0011,30.2381,78.0,,1,12,shell_and_core,13800000,2026-03-04T12:00:00Z
+com_008,commercial,cian,https://www.cian.ru/commercial/4,commercial_unit,free_use,Комендантский проспект 40,Primorsky,60.0111,30.2591,84.0,,1,16,good,14200000,2026-03-05T12:00:00Z

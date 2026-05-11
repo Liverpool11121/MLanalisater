@@ -1,0 +1,81 @@
+{
+  "default_model_id": "comparables_v1",
+  "feature_schema_version": "tx_v1",
+  "models": [
+    {
+      "id": "tx_ridge_v1",
+      "display_name": "Transaction Ridge v1",
+      "valuation_types": [
+        "residential",
+        "commercial"
+      ],
+      "model_name": "tx_ridge_v1",
+      "model_version": "2026-05-07",
+      "feature_schema_version": "tx_v1",
+      "runtime": "sklearn_artifact",
+      "valuation_method": "transaction_model_v1",
+      "artifact_path": "tx_ridge_v1.joblib",
+      "description": "Sklearn model trained on cleaned transaction registry rows from dataset_24_46_reg78.csv.",
+      "metrics": {
+        "mae": 8008235.81,
+        "mape": 0.5781,
+        "r2": -0.379,
+        "residual_q10": -0.4576,
+        "residual_q90": 0.9921,
+        "train_rows": 5519,
+        "valid_rows": 1212
+      },
+      "is_default": false
+    },
+    {
+      "id": "tx_random_forest_v1",
+      "display_name": "Transaction Random Forest v1",
+      "valuation_types": [
+        "residential",
+        "commercial"
+      ],
+      "model_name": "tx_random_forest_v1",
+      "model_version": "2026-05-07",
+      "feature_schema_version": "tx_v1",
+      "runtime": "sklearn_artifact",
+      "valuation_method": "transaction_model_v1",
+      "artifact_path": "tx_random_forest_v1.joblib",
+      "description": "Sklearn model trained on cleaned transaction registry rows from dataset_24_46_reg78.csv.",
+      "metrics": {
+        "mae": 4466205.94,
+        "mape": 0.3538,
+        "r2": 0.7629,
+        "residual_q10": -0.2944,
+        "residual_q90": 0.4818,
+        "train_rows": 5519,
+        "valid_rows": 1212
+      },
+      "is_default": false
+    },
+    {
+      "id": "tx_gradient_boosting_v1",
+      "display_name": "Transaction Gradient Boosting v1",
+      "valuation_types": [
+        "residential",
+        "commercial"
+      ],
+      "model_name": "tx_gradient_boosting_v1",
+      "model_version": "2026-05-07",
+      "feature_schema_version": "tx_v1",
+      "runtime": "sklearn_artifact",
+      "valuation_method": "transaction_model_v1",
+      "artifact_path": "tx_gradient_boosting_v1.joblib",
+      "description": "Sklearn model trained on cleaned transaction registry rows from dataset_24_46_reg78.csv.",
+      "metrics": {
+        "mae": 4132829.24,
+        "mape": 0.3363,
+        "r2": 0.7859,
+        "residual_q10": -0.2582,
+        "residual_q90": 0.4369,
+        "train_rows": 5519,
+        "valid_rows": 1212
+      },
+      "is_default": false
+    }
+  ]
+}

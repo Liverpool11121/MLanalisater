@@ -1,0 +1,16 @@
+{
+  "valuation_type": "commercial",
+  "intercept": -41676413.645913064,
+  "weights": {
+    "bias_area_total": 196177.482883271,
+    "rooms": 7.636845111846924e-08,
+    "floor": 30217.649372378186,
+    "floors_total": -5818.138840954292,
+    "district_score": 26089905.484658852,
+    "condition_score": 26561266.255168192,
+    "commercial_subtype_score": 26412690.701959953,
+    "is_commercial": -41676413.64591317,
+    "is_first_floor_commercial": 2461466.33828019
+  },
+  "residual_std": 0.07882118828343108
+}
